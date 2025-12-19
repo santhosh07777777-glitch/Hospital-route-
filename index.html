@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Hospital Route Finder</title>
+  <meta charset="utf-8" />
+
+  <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <link rel="stylesheet"
+    href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+
+  <style>
+    body { margin: 0; }
+    #map { height: 90vh; }
+    #searchBox {
+      padding: 10px;
+      background: white;
+    }
+    input, button {
+      padding: 6px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="searchBox">
+  <input type="text" id="hospital" placeholder="Enter hospital name" />
+  <button onclick="findRoute()">Find Route</button>
+</div>
+
+<div id="map"></div>
+
+<script>
+  var map = L.map("map").setView([20.5937, 78.9629], 5);
+
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "© OpenStreetMap contributors"
+  }).addTo(map);
+
+  var userLocation;
+  var routingControl;
+
+  // Get exact user location
+  navigator.geolocation.getCurrentPosition(
+    function (pos) {
+      userLocation = L.latLng(
+        pos.coords.latitude,
+        pos.coords.longitude
+      );
+
+      map.setView(userLocation, 14);
+      L.marker(userLocation)
+        .addTo(map)
+        .bindPopup("Your Location")
+        .openPopup();
+    },
+    function () {
+      alert("Location access denied");
+    }
+  );
+
+  function findRoute() {
+    var hospitalName = document.getElementById("hospital").value;
+
+    if (!hospitalName) {
+      alert("Enter hospital name");
+      return;
+    }
+
+    // Geocode hospital name (OpenStreetMap – no API key)
+    fetch(
+      "https://nominatim.openstreetmap.org/search?format=json&q=" +
+        encodeURIComponent(hospitalName)
+    )
+      .then(res => res.json())
+      .then(data => {
+        if (data.length === 0) {
+          alert("Hospital not found");
+          return;
+        }
+
+        var hospitalLatLng = L.latLng(
+          data[0].lat,
+          data[0].lon
+        );
+
+        if (routingControl) {
+          map.removeControl(routingControl);
+        }
+
+        routingControl = L.Routing.control({
+          waypoints: [userLocation, hospitalLatLng],
+          routeWhileDragging: false,
+          show: false
+        }).addTo(map);
+      });
+  }
+</script>
+
+</body>
+</html>
